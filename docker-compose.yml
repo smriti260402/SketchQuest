@@ -1,0 +1,100 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sketchquest-db
+    restart: unless-stopped
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sketchquest
+    volumes:
+      - sketchquest_pg_data:/var/lib/postgresql/data
+      - ./scripts/backup:/backups
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d sketchquest']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: sketchquest-redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - sketchquest_redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: sketchquest-api
+    restart: unless-stopped
+    ports:
+      - '5000:5000'
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/sketchquest?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-refresh-in-production}
+      AI_SERVICE_URL: http://ai-service:8000
+      RECOGNITION_SERVICE_URL: http://recognition:8001
+      ALLOWED_ORIGINS: http://localhost:5173,http://localhost:3000,http://localhost
+      APP_URL: http://localhost:3000
+      NODE_ENV: production
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      BACKUP_ENABLED: 'true'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: sketchquest-ai
+    restart: unless-stopped
+    ports:
+      - '8000:8000'
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  recognition:
+    build:
+      context: ./drawing-recognition-service
+      dockerfile: Dockerfile
+    container_name: sketchquest-recognition
+    restart: unless-stopped
+    ports:
+      - '8001:8001'
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:5000/api
+    container_name: sketchquest-web
+    restart: unless-stopped
+    ports:
+      - '3000:80'
+    depends_on:
+      - backend
+
+volumes:
+  sketchquest_pg_data:
+  sketchquest_redis_data:

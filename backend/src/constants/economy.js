@@ -1,0 +1,43 @@
+const XP_BY_DIFFICULTY = {
+  easy: 100,
+  medium: 150,
+  hard: 250,
+  expert: 400,
+};
+
+const COINS_BY_DIFFICULTY = {
+  easy: 50,
+  medium: 75,
+  hard: 100,
+  expert: 150,
+};
+
+const PERFORMANCE_BONUS_XP = 50;
+const NO_HINT_BONUS_XP = 25;
+const PERFECT_COIN_BONUS = 25;
+const FIRST_ATTEMPT_COIN_BONUS = 20;
+const PERFORMANCE_THRESHOLD = 90;
+
+const WORLD_COMPLETION = {
+  xp: 500,
+  coins: 250,
+  diamonds: [5, 10, 15, 20],
+};
+
+const MILESTONE_DIAMONDS = {
+  5: 5,
+  10: 10,
+  20: 20,
+};
+
+module.exports = {
+  XP_BY_DIFFICULTY,
+  COINS_BY_DIFFICULTY,
+  PERFORMANCE_BONUS_XP,
+  NO_HINT_BONUS_XP,
+  PERFECT_COIN_BONUS,
+  FIRST_ATTEMPT_COIN_BONUS,
+  PERFORMANCE_THRESHOLD,
+  WORLD_COMPLETION,
+  MILESTONE_DIAMONDS,
+};

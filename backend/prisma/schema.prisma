@@ -1,0 +1,723 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+model User {
+  id                  String     @id @default(uuid())
+  username            String     @unique
+  email               String     @unique
+  passwordHash        String
+  role                UserRole   @default(USER)
+  status              UserStatus @default(ACTIVE)
+  avatar              String?
+  avatarId            String?
+  level               Int        @default(1)
+  playerLevel         Int        @default(1)
+  xp                  Int        @default(0)
+  coins               Int        @default(100)
+  diamonds            Int        @default(5)
+  currentStreak            Int       @default(0)
+  highestStreak            Int       @default(0)
+  lastDailyCompletionDate  DateTime? @db.Date
+  onboardingCompleted      Boolean   @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  achievements        UserAchievement[]
+  sentFriendRequests    FriendRequest[]       @relation("RequestSender")
+  receivedFriendRequests FriendRequest[]      @relation("RequestReceiver")
+  friendshipsAsOne      Friendship[]          @relation("UserOne")
+  friendshipsAsTwo      Friendship[]          @relation("UserTwo")
+  createdChallenges     FriendChallenge[]     @relation("ChallengeCreator")
+  receivedChallenges    FriendChallenge[]     @relation("ChallengeOpponent")
+  challengeResults      FriendChallengeResult[]
+  activities            FriendActivity[]
+  gameSessions        GameSession[]
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  settings            UserSettings?
+  worldProgress       UserProgress[]
+  levelCompletions    LevelCompletion[]
+  rewardTransactions  RewardTransaction[]
+  hintUsages          HintUsage[]
+  dailyChallenges     UserDailyChallenge[]
+  streakRewardClaims  StreakRewardClaim[]
+  leaderboardSnapshots LeaderboardSnapshot[]
+  rankHistory         RankHistory[]
+  hallOfFameRecords   HallOfFameRecord[]
+  leaderboardAnalytics LeaderboardAnalytics[]
+  aiChallenges        AiChallenge[]
+  aiGenerationLogs    AiGenerationLog[]
+  drawingSubmissions  DrawingSubmission[]
+  playerPerformance   PlayerPerformance?
+  playerSkillProfile  PlayerSkillProfile?
+  analyticsEvents     AnalyticsEvent[]
+  userSessions        UserSession[]
+}
+
+enum RewardType {
+  XP
+  COINS
+  DIAMONDS
+}
+
+enum RewardSource {
+  LEVEL_COMPLETION
+  WORLD_COMPLETION
+  MILESTONE
+  BONUS
+  DAILY_CHALLENGE
+  STREAK_MILESTONE
+  ACHIEVEMENT
+  FRIEND_CHALLENGE
+}
+
+enum AchievementCategory {
+  GAMEPLAY
+  ACCURACY
+  DEDUCTION
+  STREAK
+}
+
+enum RequirementType {
+  LEVELS_COMPLETED
+  HIGH_ACCURACY
+  STREAK_DAYS
+  TOTAL_WINS
+}
+
+model RewardTransaction {
+  id          String       @id @default(uuid())
+  userId      String
+  rewardType  RewardType
+  amount      Int
+  source      RewardSource
+  referenceId String?
+  description String?
+  createdAt   DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model UserSettings {
+  id             String  @id @default(uuid())
+  userId         String  @unique
+  music          Boolean @default(true)
+  soundEffects   Boolean @default(true)
+  notifications  Boolean @default(true)
+  darkMode       Boolean @default(true)
+  theme          String  @default("fantasy")
+  brushSize      Int     @default(4)
+  highContrast   Boolean @default(false)
+  reducedMotion  Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Achievement {
+  id               String              @id @default(uuid())
+  slug             String              @unique
+  name             String
+  description      String
+  category         AchievementCategory
+  rewardCoins      Int                 @default(0)
+  rewardDiamonds   Int                 @default(0)
+  badgeIcon        String
+  requirementType  RequirementType
+  requirementValue Int
+  isRare           Boolean             @default(false)
+  createdAt        DateTime            @default(now())
+
+  users UserAchievement[]
+}
+
+model UserAchievement {
+  id            String    @id @default(uuid())
+  userId        String
+  achievementId String
+  progress      Int       @default(0)
+  completed     Boolean   @default(false)
+  rewardClaimed Boolean   @default(false)
+  completedAt   DateTime?
+  claimedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+}
+
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum FriendChallengeStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  EXPIRED
+}
+
+enum ActivityType {
+  LEVEL_COMPLETE
+  XP_EARNED
+  ACHIEVEMENT
+  DAILY_COMPLETE
+  FRIEND_ADDED
+  CHALLENGE_WON
+}
+
+model FriendRequest {
+  id         String              @id @default(uuid())
+  senderId   String
+  receiverId String
+  status     FriendRequestStatus @default(PENDING)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  sender   User @relation("RequestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("RequestReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId])
+}
+
+model Friendship {
+  id        String   @id @default(uuid())
+  userOneId String
+  userTwoId String
+  createdAt DateTime @default(now())
+
+  userOne User @relation("UserOne", fields: [userOneId], references: [id], onDelete: Cascade)
+  userTwo User @relation("UserTwo", fields: [userTwoId], references: [id], onDelete: Cascade)
+
+  @@unique([userOneId, userTwoId])
+  @@index([userOneId])
+  @@index([userTwoId])
+}
+
+model FriendChallenge {
+  id            String                @id @default(uuid())
+  challengeCode String                @unique
+  creatorId     String
+  opponentId    String
+  levelId       String?
+  challengeWord String
+  challengeClue String
+  hint1         String
+  hint2         String
+  hint3         String
+  difficulty    String                @default("medium")
+  status        FriendChallengeStatus @default(PENDING)
+  winnerId      String?
+  createdAt     DateTime              @default(now())
+  completedAt   DateTime?
+
+  creator  User                    @relation("ChallengeCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  opponent User                    @relation("ChallengeOpponent", fields: [opponentId], references: [id], onDelete: Cascade)
+  level    Level?                  @relation(fields: [levelId], references: [id], onDelete: SetNull)
+  results  FriendChallengeResult[]
+  sessions GameSession[]
+
+  @@index([creatorId])
+  @@index([opponentId])
+}
+
+model FriendChallengeResult {
+  id          String   @id @default(uuid())
+  challengeId String
+  userId      String
+  score       Int      @default(0)
+  accuracy    Int      @default(0)
+  timeTaken   Int      @default(0)
+  hintsUsed   Int      @default(0)
+  completedAt DateTime @default(now())
+
+  challenge FriendChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, userId])
+  @@index([userId])
+}
+
+enum LeaderboardCategory {
+  XP
+  LEVEL
+  COINS
+  ACCURACY
+}
+
+enum HallOfFameType {
+  HIGHEST_XP
+  HIGHEST_ACCURACY
+  LONGEST_STREAK
+  MOST_CHALLENGES_WON
+}
+
+model LeaderboardSnapshot {
+  id           String   @id @default(uuid())
+  userId       String
+  xp           Int      @default(0)
+  level        Int      @default(1)
+  coins        Int      @default(0)
+  accuracy     Float    @default(0)
+  rankXP       Int?
+  rankLevel    Int?
+  rankCoins    Int?
+  rankAccuracy Int?
+  snapshotDate DateTime @db.Date
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, snapshotDate])
+  @@index([snapshotDate])
+  @@index([userId])
+}
+
+model RankHistory {
+  id           String              @id @default(uuid())
+  userId       String
+  category     LeaderboardCategory
+  oldRank      Int
+  newRank      Int
+  changeAmount Int
+  createdAt    DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model HallOfFameRecord {
+  id         String         @id @default(uuid())
+  type       HallOfFameType @unique
+  userId     String
+  value      Float
+  achievedAt DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LeaderboardAnalytics {
+  id        String   @id @default(uuid())
+  userId    String?
+  eventType String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([eventType])
+  @@index([createdAt])
+}
+
+model AiChallenge {
+  id               String   @id @default(uuid())
+  userId           String
+  levelId          String?
+  word             String
+  clue             String
+  hint1            String
+  hint2            String
+  hint3            String
+  difficulty       String   @default("intermediate")
+  source           String   @default("ai")
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  generatedAt      DateTime @default(now())
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level    Level?        @relation(fields: [levelId], references: [id], onDelete: SetNull)
+  sessions GameSession[]
+
+  @@index([userId])
+  @@index([levelId])
+  @@index([userId, levelId])
+  @@index([generatedAt])
+}
+
+model PlayerPerformance {
+  id                    String   @id @default(uuid())
+  userId                String   @unique
+  totalGames            Int      @default(0)
+  wins                  Int      @default(0)
+  losses                Int      @default(0)
+  averageAccuracy       Float    @default(0)
+  averageCompletionTime Float    @default(0)
+  averageHintsUsed      Float    @default(0)
+  highestConfidence     Float    @default(0)
+  currentDifficulty     String   @default("intermediate")
+  mostUsedHintType      String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PlayerSkillProfile {
+  id                    String   @id @default(uuid())
+  userId                String   @unique
+  skillScore            Float    @default(50)
+  recommendedDifficulty String   @default("intermediate")
+  lastUpdated           DateTime @default(now()) @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DrawingSubmission {
+  id             String   @id @default(uuid())
+  userId         String
+  levelId        String?
+  sessionId      String?
+  expectedWord   String
+  prediction     String
+  confidence     Float
+  passed         Boolean
+  score          Int
+  topPredictions Json?
+  source         String   @default("cnn")
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([levelId])
+  @@index([expectedWord])
+  @@index([createdAt])
+}
+
+model AiGenerationLog {
+  id               String   @id @default(uuid())
+  userId           String?
+  endpoint         String
+  source           String
+  difficulty       String?
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  error            String?
+  createdAt        DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([source])
+}
+
+model FriendActivity {
+  id        String       @id @default(uuid())
+  userId    String
+  type      ActivityType
+  message   String
+  metadata  Json?
+  createdAt DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model DailyChallenge {
+  id        String   @id @default(uuid())
+  date      DateTime @unique @db.Date
+  word      String
+  clue      String
+  hint1     String
+  hint2     String
+  hint3     String
+  difficulty String  @default("medium")
+  createdAt DateTime @default(now())
+
+  userAttempts UserDailyChallenge[]
+  sessions     GameSession[]
+}
+
+model UserDailyChallenge {
+  id               String    @id @default(uuid())
+  userId           String
+  dailyChallengeId String
+  completed        Boolean   @default(false)
+  rewardClaimed    Boolean   @default(false)
+  score            Int       @default(0)
+  sessionId        String?
+  completedAt      DateTime?
+  createdAt        DateTime  @default(now())
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyChallenge DailyChallenge @relation(fields: [dailyChallengeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dailyChallengeId])
+  @@index([userId])
+}
+
+model StreakRewardClaim {
+  id        String   @id @default(uuid())
+  userId    String
+  milestone Int
+  claimedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, milestone])
+  @@index([userId])
+}
+
+model World {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  theme       String
+  order       Int      @unique
+  createdAt   DateTime @default(now())
+
+  levels       Level[]
+  userProgress UserProgress[]
+}
+
+enum HintType {
+  FREE_HINT
+  COIN_HINT_1
+  COIN_HINT_2
+  LETTER_REVEAL
+}
+
+model Level {
+  id          String   @id @default(uuid())
+  worldId     String
+  levelNumber Int      @unique
+  name        String
+  difficulty  String
+  word        String
+  clue        String
+  hint1       String
+  hint2       String
+  hint3       String
+  isLocked    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  world       World             @relation(fields: [worldId], references: [id], onDelete: Cascade)
+  sessions    GameSession[]
+  completions LevelCompletion[]
+  hintUsages  HintUsage[]
+  friendChallenges FriendChallenge[]
+  aiChallenges     AiChallenge[]
+
+  @@unique([worldId, levelNumber])
+  @@index([worldId])
+}
+
+model HintUsage {
+  id        String   @id @default(uuid())
+  userId    String
+  sessionId String
+  levelId   String?
+  hintType  HintType
+  cost      Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  level   Level?      @relation(fields: [levelId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionId])
+  @@index([levelId])
+}
+
+model UserProgress {
+  id                   String   @id @default(uuid())
+  userId               String
+  worldId              String
+  currentLevel         Int      @default(1)
+  highestLevelUnlocked Int      @default(1)
+  completedLevels      Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  world World @relation(fields: [worldId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, worldId])
+}
+
+enum SessionResult {
+  PENDING
+  PASSED
+  FAILED
+}
+
+model LevelCompletion {
+  id          String        @id @default(uuid())
+  userId      String
+  levelId     String
+  score       Int
+  confidence  Int           @default(0)
+  timeTaken   Int           @default(0)
+  hintsUsed   Int           @default(0)
+  isPerfect   Boolean       @default(false)
+  result      SessionResult @default(PASSED)
+  completedAt DateTime      @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level Level @relation(fields: [levelId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, levelId])
+  @@index([userId])
+}
+
+model GameSession {
+  id               String        @id @default(uuid())
+  userId           String
+  levelId          String?
+  dailyChallengeId String?
+  friendChallengeId String?
+  aiChallengeId     String?
+  word             String
+  score           Int           @default(0)
+  timeTaken       Int           @default(0)
+  hintsUsed       Int           @default(0)
+  coinsSpent      Int           @default(0)
+  diamondsSpent   Int           @default(0)
+  hintCount       Int           @default(0)
+  revealedLetters Json          @default("[]")
+  result          SessionResult @default(PENDING)
+  startedAt       DateTime      @default(now())
+  completedAt     DateTime?
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level           Level?           @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  dailyChallenge  DailyChallenge?  @relation(fields: [dailyChallengeId], references: [id], onDelete: Cascade)
+  friendChallenge FriendChallenge? @relation(fields: [friendChallengeId], references: [id], onDelete: Cascade)
+  aiChallenge     AiChallenge?     @relation(fields: [aiChallengeId], references: [id], onDelete: SetNull)
+  hintUsages      HintUsage[]
+
+  @@index([userId])
+  @@index([levelId])
+  @@index([userId, startedAt])
+  @@index([startedAt])
+  @@index([dailyChallengeId])
+  @@index([friendChallengeId])
+  @@index([aiChallengeId])
+}
+
+enum AnalyticsEventType {
+  USER_REGISTERED
+  LOGIN
+  LOGOUT
+  LEVEL_STARTED
+  LEVEL_COMPLETED
+  LEVEL_FAILED
+  HINT_USED
+  CHALLENGE_COMPLETED
+  ACHIEVEMENT_UNLOCKED
+  FRIEND_REQUEST_SENT
+  FRIEND_REQUEST_ACCEPTED
+}
+
+model AnalyticsEvent {
+  id        String             @id @default(uuid())
+  userId    String?
+  eventType AnalyticsEventType
+  eventData Json?
+  createdAt DateTime           @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([eventType])
+  @@index([createdAt])
+}
+
+model UserSession {
+  id        String    @id @default(uuid())
+  userId    String
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+  duration  Int?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([startedAt])
+}
+
+model GameConfiguration {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+enum ChallengeTemplateStatus {
+  ACTIVE
+  DISABLED
+}
+
+model ChallengeTemplate {
+  id         String                  @id @default(uuid())
+  word       String
+  difficulty String
+  category   String                  @default("general")
+  clue       String
+  hint1      String
+  hint2      String
+  hint3      String
+  status     ChallengeTemplateStatus @default(ACTIVE)
+  createdAt  DateTime                @default(now())
+  updatedAt  DateTime                @updatedAt
+
+  @@index([difficulty])
+  @@index([status])
+}

@@ -1,0 +1,61 @@
+"""MVP QuickDraw class list — expand toward 50 classes."""
+
+MVP_CLASSES = [
+    "apple",
+    "fish",
+    "tree",
+    "star",
+    "cup",
+    "car",
+    "house",
+    "cat",
+    "dog",
+    "sun",
+    "moon",
+    "flower",
+    "clock",
+    "book",
+    "phone",
+    "chair",
+    "bicycle",
+    "camera",
+    "bridge",
+    "guitar",
+]
+
+EXTENDED_CLASSES = MVP_CLASSES + [
+    "helicopter",
+    "astronaut",
+    "windmill",
+    "satellite",
+    "submarine",
+    "umbrella",
+    "pizza",
+    "cake",
+    "bird",
+    "boat",
+    "cloud",
+    "key",
+    "door",
+    "ball",
+    "hat",
+    "shoe",
+    "ladder",
+    "piano",
+    "rocket",
+    "helmet",
+    "wallet",
+    "basket",
+    "candle",
+    "mirror",
+    "pillow",
+    "window",
+    "garden",
+    "hammer",
+    "jacket",
+    "kettle",
+]
+
+QUICKDRAW_URL = (
+    "https://storage.googleapis.com/quickdraw_dataset/full/numpy_bitmap/{category}.npy"
+)

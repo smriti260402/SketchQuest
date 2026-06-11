@@ -1,0 +1,28 @@
+const HINT_COSTS = {
+  FREE_HINT: 0,
+  COIN_HINT_1: 50,
+  COIN_HINT_2: 100,
+  LETTER_REVEAL: 1,
+};
+
+const HINT_PENALTIES = {
+  COIN_HINT_1: 50,
+  COIN_HINT_2: 100,
+  LETTER_REVEAL: 75,
+};
+
+const MAX_LETTER_REVEALS = 3;
+
+const HINT_LABELS = {
+  FREE_HINT: 'Hint 1',
+  COIN_HINT_1: 'Hint 2',
+  COIN_HINT_2: 'Hint 3',
+  LETTER_REVEAL: 'Reveal Letter',
+};
+
+module.exports = {
+  HINT_COSTS,
+  HINT_PENALTIES,
+  MAX_LETTER_REVEALS,
+  HINT_LABELS,
+};
