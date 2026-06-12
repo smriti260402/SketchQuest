@@ -103,11 +103,8 @@ Models ready for future phases:
   - `GET /health`
   - `POST /generate-challenge`
   - `POST /evaluate-drawing`
-- `.env.example` for future OpenAI / model path integration
-
 ### DevOps / docs
 
-- `.env.example` in frontend, backend, and ai-service
 - `docker-compose.yml` for local PostgreSQL (optional)
 - Root `.gitignore`
 
@@ -638,7 +635,7 @@ All paths below are relative to this folder.
 docker compose up -d
 ```
 
-Default connection (matches `backend/.env.example`):
+Default connection:
 
 ```text
 postgresql://postgres:postgres@localhost:5432/sketchquest?schema=public
@@ -660,17 +657,7 @@ cd backend
 npm install
 ```
 
-Copy environment file and edit if needed:
-
-```bash
-# Windows PowerShell
-copy .env.example .env
-
-# macOS / Linux
-cp .env.example .env
-```
-
-Edit `backend/.env`:
+Create `backend/.env`:
 
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/sketchquest?schema=public"
@@ -712,17 +699,7 @@ cd frontend
 npm install
 ```
 
-Copy environment file:
-
-```bash
-# Windows PowerShell
-copy .env.example .env
-
-# macOS / Linux
-cp .env.example .env
-```
-
-Default `frontend/.env`:
+Create `frontend/.env`:
 
 ```env
 VITE_API_URL=http://localhost:5000/api
@@ -765,16 +742,6 @@ Install dependencies:
 
 ```bash
 pip install -r requirements.txt
-```
-
-Copy environment file:
-
-```bash
-# Windows PowerShell
-copy .env.example .env
-
-# macOS / Linux
-cp .env.example .env
 ```
 
 Start FastAPI:
@@ -838,8 +805,9 @@ Verify:
 
 | Variable | Description |
 |----------|-------------|
-| `OPENAI_API_KEY` | Reserved for Phase 2+ |
-| `MODEL_PATH` | Reserved for local model path |
+| `OPENAI_API_KEY` | OpenAI API key for challenge generation |
+| `OPENAI_MODEL` | Model to use (default `gpt-4o-mini`) |
+| `REDIS_URL` | Optional Redis connection URL |
 
 ---
 
