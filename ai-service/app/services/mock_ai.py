@@ -1,7 +1,7 @@
 import random
 
 MOCK_CHALLENGES = [
-    {"word": "bicycle", "clue": "I have two circles but I am not a snowman."},
+    {"word": "bicycle", "clue": "I have two circles but I am not a snowman."},    
     {"word": "umbrella", "clue": "I open when skies weep, yet I never cry."},
     {"word": "castle", "clue": "Knights dream of my towers, dragons of my moat."},
     {"word": "dragon", "clue": "I breathe fire but crave riddles, not gold."},

@@ -1,4 +1,4 @@
-from app.services.openai_client import generate_feedback_openai
+from app.services.gemini_client import generate_feedback_gemini
 from app.services.token_monitor import record_request
 
 
@@ -11,7 +11,7 @@ FALLBACK_FEEDBACK = [
 
 
 def generate_feedback(expected_word: str, predicted_word: str, confidence: float) -> dict:
-    text, usage = generate_feedback_openai(expected_word, predicted_word, confidence)
+    text, usage = generate_feedback_gemini(expected_word, predicted_word, confidence)
     if text:
         record_request("feedback", "ai", usage)
         return {"feedback": text, "source": "ai"}
