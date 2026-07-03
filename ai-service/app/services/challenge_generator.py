@@ -2,7 +2,7 @@ import uuid
 
 from app.services.difficulty_engine import recommend_difficulty, tier_from_player_level
 from app.services.fallback_library import get_fallback_challenge
-from app.services.openai_client import generate_challenge_openai
+from app.services.gemini_client import generate_challenge_gemini
 from app.services.token_monitor import record_request
 
 
@@ -43,7 +43,7 @@ def generate_challenge(
     else:
         difficulty = tier_from_player_level(player_level)
 
-    data, usage = generate_challenge_openai(difficulty, player_level, exclude)
+    data, usage = generate_challenge_gemini(difficulty, player_level, exclude)
 
     if data and _validate_challenge(data) and data["word"].lower() not in exclude:
         result = {
@@ -60,5 +60,5 @@ def generate_challenge(
         return result
 
     result = get_fallback_challenge(difficulty, exclude)
-    record_request("generate", "fallback", error="openai_unavailable", difficulty=difficulty)
+    record_request("generate", "fallback", error="gemini_unavailable", difficulty=difficulty)
     return result
